@@ -36,7 +36,7 @@ services:
       bash -c '(
         /etc/confluent/docker/run &
         sleep 15 &&
-        kafka-topics --create --topic test-topic --partitions 1 --replication-factor 1 --if-not-exists --zookeeper zookeeper:2181
+        kafka-topics --create --topic order --partitions 1 --replication-factor 1 --if-not-exists --zookeeper zookeeper:2181
         wait
       )'
 
@@ -55,16 +55,16 @@ services:
       KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
     restart: always
 
-  webapp:
-    build:
-      context: .
-      dockerfile: KafkaStudy/Dockerfile
-    container_name: webapp
-    networks:
-      - local-kafka
-    ports:
-      - "8080:8080"
-    depends_on:
-      - broker
-    environment:
-      - ASPNETCORE_URLS=http://0.0.0.0:8080
+#  webapp:
+#    build:
+#      context: .
+#      dockerfile: KafkaStudy/Dockerfile
+#    container_name: webapp
+#    networks:
+#      - local-kafka
+#    ports:
+#      - "8080:8080"
+#    depends_on:
+#      - broker
+#    environment:
+#      - ASPNETCORE_URLS=http://0.0.0.0:8080

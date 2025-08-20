@@ -2,3 +2,8 @@ GET {{KafkaStudy_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+POST {{KafkaStudy_HostAddress}}/orders
+Content-Type: application/json
+
+{}

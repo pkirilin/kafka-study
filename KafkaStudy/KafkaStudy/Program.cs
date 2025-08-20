@@ -1,8 +1,25 @@
+using Confluent.Kafka;
+using KafkaStudy.Orders;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddSingleton<IProducer<string, string>>(_ =>
+{
+    // TODO: use IConfiguration
+    var config = new ProducerConfig
+    {
+        BootstrapServers = "localhost:9092"
+    };
+    
+    return new ProducerBuilder<string, string>(config).Build();
+});
+
+builder.Services.AddTransient<CreateOrderHandler>();
+// builder.Services.AddHostedService<ConsumerBackgroundService>();
 
 var app = builder.Build();
 
@@ -32,6 +49,8 @@ app.MapGet("/weatherforecast", () =>
         return forecast;
     })
     .WithName("GetWeatherForecast");
+
+app.MapOrders();
 
 app.Run();
 

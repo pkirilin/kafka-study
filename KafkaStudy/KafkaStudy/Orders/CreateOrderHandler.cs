@@ -1,0 +1,28 @@
+using System.Text.Json;
+using Confluent.Kafka;
+
+namespace KafkaStudy.Orders;
+
+public class CreateOrderHandler(IProducer<string, string> producer, ILogger<CreateOrderHandler> logger)
+{
+    public async Task Handle(CreateOrderRequest request, CancellationToken cancellationToken)
+    {
+        var order = new Order(
+            Id: Guid.CreateVersion7());
+        
+        var @event = new Contracts.Order(
+            Id: order.Id,
+            EventId: Guid.CreateVersion7());
+        
+        await producer.ProduceAsync(
+            topic: "order",
+            message: new Message<string, string>
+            {
+                Key = @event.EventId.ToString("N"),
+                Value = JsonSerializer.Serialize(@event)
+            },
+            cancellationToken);
+        
+        logger.LogInformation("Order {OrderId} created.", order.Id);
+    }
+}
