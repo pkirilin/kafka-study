@@ -1,4 +1,5 @@
 using Confluent.Kafka;
+using KafkaStudy;
 using KafkaStudy.Orders;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,7 +20,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(_ =>
 });
 
 builder.Services.AddTransient<CreateOrderHandler>();
-// builder.Services.AddHostedService<ConsumerBackgroundService>();
+builder.Services.AddHostedService<ConsumerBackgroundService>();
 
 var app = builder.Build();
 
