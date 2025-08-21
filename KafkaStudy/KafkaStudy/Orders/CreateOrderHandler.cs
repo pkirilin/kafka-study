@@ -1,9 +1,13 @@
 using System.Text.Json;
 using Confluent.Kafka;
+using KafkaStudy.Infrastructure;
 
 namespace KafkaStudy.Orders;
 
-public class CreateOrderHandler(IProducer<string, string> producer, ILogger<CreateOrderHandler> logger)
+public class CreateOrderHandler(
+    IProducer<string, string> producer,
+    ILogger<CreateOrderHandler> logger,
+    AppDbContext db)
 {
     public async Task Handle(CreateOrderRequest request, CancellationToken cancellationToken)
     {
@@ -12,6 +16,9 @@ public class CreateOrderHandler(IProducer<string, string> producer, ILogger<Crea
             Id = Guid.CreateVersion7(),
             Version = 1
         };
+
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken);
         
         var @event = new Contracts.Order(
             Id: order.Id,
