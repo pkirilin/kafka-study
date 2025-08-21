@@ -1,3 +1,7 @@
 namespace KafkaStudy.Orders;
 
-public record Order(Guid Id);
+public class Order
+{
+    public required Guid Id { get; init; }
+    public required int Version { get; init; }
+}

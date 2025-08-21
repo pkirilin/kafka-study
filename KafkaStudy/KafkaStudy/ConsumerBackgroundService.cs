@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Confluent.Kafka;
 
 namespace KafkaStudy;
@@ -39,14 +40,18 @@ public class ConsumerBackgroundService : BackgroundService
 
                 var result = _consumer.Consume(stoppingToken);
 
-                if (result != null)
+                if (result is null)
                 {
-                    _logger.LogInformation(
-                        "Consumed message: Key = {Key}, Value = {Value}, Offset = {Offset}",
-                        result.Message.Key,
-                        result.Message.Value,
-                        result.Offset);
+                    continue;
                 }
+
+                var @event = JsonSerializer.Deserialize<Contracts.Order>(result.Message.Value);
+                
+                _logger.LogInformation(
+                    "Consumed message: Key = {Key}, Value = {Value}, Offset = {Offset}",
+                    result.Message.Key,
+                    result.Message.Value,
+                    result.Offset);
             }
             catch (OperationCanceledException)
             {

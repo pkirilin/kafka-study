@@ -7,12 +7,16 @@ public class CreateOrderHandler(IProducer<string, string> producer, ILogger<Crea
 {
     public async Task Handle(CreateOrderRequest request, CancellationToken cancellationToken)
     {
-        var order = new Order(
-            Id: Guid.CreateVersion7());
+        var order = new Order
+        {
+            Id = Guid.CreateVersion7(),
+            Version = 1
+        };
         
         var @event = new Contracts.Order(
             Id: order.Id,
-            EventId: Guid.CreateVersion7());
+            EventId: Guid.CreateVersion7(),
+            Version: order.Version);
         
         await producer.ProduceAsync(
             topic: "order",
