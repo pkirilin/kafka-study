@@ -16,7 +16,19 @@ builder.Services.AddSingleton<IProducer<string, string>>(_ =>
     // TODO: use IConfiguration
     var config = new ProducerConfig
     {
-        BootstrapServers = "localhost:9092"
+        BootstrapServers = "localhost:9092",
+        
+        // Ensures exactly-once delivery even in the presence of retries or network errors
+        // EnableIdempotence = true,
+        
+        // Waits for all in-sync replicas to acknowledge the message before marking it as delivered. This is required for idempotence
+        // Acks = Acks.All,
+        
+        // Allows indefinite retries while ensuring no duplicates (when idempotence is enabled)
+        // MessageSendMaxRetries = int.MaxValue,
+        
+        // Restricts parallel requests per connection to preserve message order in failure scenarios
+        // MaxInFlight = 5
     };
     
     return new ProducerBuilder<string, string>(config).Build();

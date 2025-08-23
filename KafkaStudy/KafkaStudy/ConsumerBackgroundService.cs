@@ -1,11 +1,14 @@
 using System.Text.Json;
 using Confluent.Kafka;
+using KafkaStudy.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace KafkaStudy;
 
 public class ConsumerBackgroundService : BackgroundService
 {
     private readonly ILogger<ConsumerBackgroundService> _logger;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
 
     private readonly ConsumerConfig _config = new()
     {
@@ -17,9 +20,12 @@ public class ConsumerBackgroundService : BackgroundService
 
     private readonly IConsumer<string, string> _consumer;
 
-    public ConsumerBackgroundService(ILogger<ConsumerBackgroundService> logger)
+    public ConsumerBackgroundService(
+        ILogger<ConsumerBackgroundService> logger,
+        IServiceScopeFactory serviceScopeFactory)
     {
         _logger = logger;
+        _serviceScopeFactory = serviceScopeFactory;
         _consumer = new ConsumerBuilder<string, string>(_config).Build();
     }
 
@@ -30,7 +36,7 @@ public class ConsumerBackgroundService : BackgroundService
         return Task.Run(() => Process(stoppingToken), stoppingToken);
     }
 
-    private void Process(CancellationToken stoppingToken)
+    private async Task Process(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -46,6 +52,29 @@ public class ConsumerBackgroundService : BackgroundService
                 }
 
                 var @event = JsonSerializer.Deserialize<Contracts.Order>(result.Message.Value);
+
+                if (@event is null)
+                {
+                    _logger.LogError("Failed to deserialize message: {Message}", result.Message.Value);
+                    continue;
+                }
+
+                await using var db = _serviceScopeFactory
+                    .CreateScope()
+                    .ServiceProvider
+                    .GetRequiredService<AppDbContext>();
+
+                var version = await db.Orders
+                    .AsNoTracking()
+                    .Where(o => o.Id == @event.Id)
+                    .Select(o => o.Version)
+                    .SingleOrDefaultAsync(stoppingToken);
+                
+                if (@event.Version <= version)
+                {
+                    _logger.LogInformation("Skipping message: {Message}", result.Message.Value);
+                    continue;
+                }
                 
                 _logger.LogInformation(
                     "Consumed message: Key = {Key}, Value = {Value}, Offset = {Offset}",
