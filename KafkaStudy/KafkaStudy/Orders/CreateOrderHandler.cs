@@ -1,13 +1,10 @@
 using System.Text.Json;
-using Confluent.Kafka;
 using KafkaStudy.Infrastructure;
+using KafkaStudy.Outbox;
 
 namespace KafkaStudy.Orders;
 
-public class CreateOrderHandler(
-    IProducer<string, string> producer,
-    ILogger<CreateOrderHandler> logger,
-    AppDbContext db)
+public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext db)
 {
     public async Task Handle(CreateOrderRequest request, CancellationToken cancellationToken)
     {
@@ -16,23 +13,25 @@ public class CreateOrderHandler(
             Id = Guid.CreateVersion7(),
             Version = 1
         };
-
-        db.Orders.Add(order);
-        await db.SaveChangesAsync(cancellationToken);
         
         var @event = new Contracts.Order(
             Id: order.Id,
             EventId: Guid.CreateVersion7(),
             Version: order.Version);
-        
-        await producer.ProduceAsync(
-            topic: "order",
-            message: new Message<string, string>
-            {
-                Key = @event.EventId.ToString("N"),
-                Value = JsonSerializer.Serialize(@event)
-            },
-            cancellationToken);
+
+        var outboxMessage = new OutboxMessage
+        {
+            Id = Guid.CreateVersion7(),
+            EventId = @event.EventId,
+            Type = typeof(Contracts.Order).ToString(),
+            Data = JsonSerializer.Serialize(@event),
+            Version = @event.Version,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        db.Orders.Add(order);
+        db.OutboxMessages.Add(outboxMessage);
+        await db.SaveChangesAsync(cancellationToken);
         
         logger.LogInformation("Order {OrderId} created.", order.Id);
     }

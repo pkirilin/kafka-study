@@ -2,6 +2,7 @@ using Confluent.Kafka;
 using KafkaStudy;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Orders;
+using KafkaStudy.Outbox;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(_ =>
 
 builder.Services.AddTransient<CreateOrderHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();
+builder.Services.AddHostedService<OutboxBackgroundService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
