@@ -18,10 +18,9 @@ public class OutboxBackgroundService(
         {
             try
             {
-                await using var db = serviceScopeFactory
-                    .CreateScope()
-                    .ServiceProvider
-                    .GetRequiredService<AppDbContext>();
+                using var scope = serviceScopeFactory.CreateScope();
+                
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 
                 var messages = await db.OutboxMessages
                     .Where(m => m.ProcessedAt == null)
@@ -29,10 +28,7 @@ public class OutboxBackgroundService(
                     .Take(BatchSize)
                     .ToListAsync(stoppingToken);
 
-                foreach (var message in messages)
-                {
-                    await ProcessOutboxMessage(db, message, stoppingToken);
-                }
+                await Parallel.ForEachAsync(messages, stoppingToken, ProcessOutboxMessage);
             }
             catch (Exception e)
             {
@@ -43,7 +39,7 @@ public class OutboxBackgroundService(
         }
     }
 
-    private async Task ProcessOutboxMessage(AppDbContext db, OutboxMessage message, CancellationToken stoppingToken)
+    private async ValueTask ProcessOutboxMessage(OutboxMessage message, CancellationToken cancellationToken)
     {
         var eventType = Type.GetType(message.Type);
                     
@@ -70,10 +66,15 @@ public class OutboxBackgroundService(
                 Key = message.EventId.ToString("N"),
                 Value = JsonSerializer.Serialize(@event)
             },
-            stoppingToken);
-                    
+            cancellationToken);
+
+        using var scope = serviceScopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        db.OutboxMessages.Update(message);
         message.ProcessedAt = DateTime.UtcNow;
         message.Error = null;
-        await db.SaveChangesAsync(stoppingToken);
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

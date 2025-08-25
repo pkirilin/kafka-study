@@ -7,3 +7,10 @@ POST {{KafkaStudy_HostAddress}}/orders
 Content-Type: application/json
 
 {}
+
+###
+
+POST {{KafkaStudy_HostAddress}}/orders/snapshots
+Content-Type: application/json
+
+{}

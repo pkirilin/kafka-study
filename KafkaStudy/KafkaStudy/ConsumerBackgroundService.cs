@@ -59,22 +59,23 @@ public class ConsumerBackgroundService : BackgroundService
                     continue;
                 }
 
-                await using var db = _serviceScopeFactory
-                    .CreateScope()
-                    .ServiceProvider
-                    .GetRequiredService<AppDbContext>();
+                using var scope = _serviceScopeFactory.CreateScope();
+                
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-                var version = await db.Orders
+                var currentVersion = await db.Orders
                     .AsNoTracking()
                     .Where(o => o.Id == @event.Id)
                     .Select(o => o.Version)
                     .SingleOrDefaultAsync(stoppingToken);
                 
-                if (@event.Version <= version)
+                if (@event.Version <= currentVersion)
                 {
                     _logger.LogInformation("Skipping message: {Message}", result.Message.Value);
                     continue;
                 }
+
+                await Task.Delay(1000, stoppingToken);
                 
                 _logger.LogInformation(
                     "Consumed message: Key = {Key}, Value = {Value}, Offset = {Offset}",

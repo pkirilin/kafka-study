@@ -9,6 +9,7 @@ public static class Routes
     public static WebApplication MapOrders(this WebApplication app)
     {
         app.MapPost("/orders", CreateOrder);
+        app.MapPost("/orders/snapshots", GenerateOrderSnapshots);
         return app;
     }
 
@@ -18,5 +19,12 @@ public static class Routes
         CancellationToken cancellationToken)
     {
         return handler.Handle(request, cancellationToken);
+    }
+    
+    private static Task GenerateOrderSnapshots(
+        [FromServices] GenerateOrderSnapshotsHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return handler.Handle(cancellationToken);
     }
 }

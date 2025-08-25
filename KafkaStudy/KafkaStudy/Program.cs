@@ -35,6 +35,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(_ =>
 });
 
 builder.Services.AddTransient<CreateOrderHandler>();
+builder.Services.AddTransient<GenerateOrderSnapshotsHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();
 builder.Services.AddHostedService<OutboxBackgroundService>();
 
