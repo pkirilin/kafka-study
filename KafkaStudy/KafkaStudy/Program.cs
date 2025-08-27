@@ -1,6 +1,7 @@
 using Confluent.Kafka;
-using KafkaStudy;
+using KafkaStudy.Consumers;
 using KafkaStudy.Infrastructure;
+using KafkaStudy.Infrastructure.Messaging;
 using KafkaStudy.Orders;
 using KafkaStudy.Outbox;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,10 @@ builder.Services.AddTransient<CreateOrderHandler>();
 builder.Services.AddTransient<GenerateOrderSnapshotsHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();
 builder.Services.AddHostedService<OutboxBackgroundService>();
+
+builder.Services.AddTypedConsumer<KafkaStudy.Contracts.Order, OrderConsumer>(
+    groupId: "order-consumer-group",
+    topic: "order");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
