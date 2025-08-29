@@ -40,3 +40,9 @@ docker exec -it broker \
 Shows the offset changes without applying them.
 
 After running reset, restart your consumer to re-read messages.
+
+## Increase partitions
+
+```bash
+docker exec broker kafka-topics --alter --topic order --partitions 2 --bootstrap-server broker:9093
+```

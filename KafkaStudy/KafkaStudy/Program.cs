@@ -42,7 +42,8 @@ builder.Services.AddHostedService<OutboxBackgroundService>();
 
 builder.Services.AddTypedConsumer<KafkaStudy.Contracts.Order, OrderConsumer>(
     groupId: "order-consumer-group",
-    topic: "order");
+    topic: "order",
+    partitions: 2);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {

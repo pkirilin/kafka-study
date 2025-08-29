@@ -4,13 +4,15 @@ using KafkaStudy.Outbox;
 
 namespace KafkaStudy.Orders;
 
+public record GenerateOrderSnapshotsRequest(int Count);
+
 public class GenerateOrderSnapshotsHandler(
     IServiceScopeFactory scopeFactory,
     ILogger<GenerateOrderSnapshotsHandler> logger)
 {
-    public Task Handle(CancellationToken cancellationToken)
+    public Task Handle(GenerateOrderSnapshotsRequest request, CancellationToken cancellationToken)
     {
-        var range = Enumerable.Range(1, 2);
+        var range = Enumerable.Range(1, request.Count);
 
         return Parallel.ForEachAsync(range, cancellationToken, GenerateSnapshot);
     }

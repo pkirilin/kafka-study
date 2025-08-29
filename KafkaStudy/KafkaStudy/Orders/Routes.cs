@@ -22,9 +22,10 @@ public static class Routes
     }
     
     private static Task GenerateOrderSnapshots(
+        [FromBody] GenerateOrderSnapshotsRequest request,
         [FromServices] GenerateOrderSnapshotsHandler handler,
         CancellationToken cancellationToken)
     {
-        return handler.Handle(cancellationToken);
+        return handler.Handle(request, cancellationToken);
     }
 }

@@ -36,7 +36,7 @@ services:
       bash -c '(
         /etc/confluent/docker/run &
         sleep 15 &&
-        kafka-topics --create --topic order --partitions 1 --replication-factor 1 --if-not-exists --zookeeper zookeeper:2181
+        kafka-topics --create --topic order --partitions 2 --replication-factor 1 --if-not-exists --zookeeper zookeeper:2181
         wait
       )'
 
