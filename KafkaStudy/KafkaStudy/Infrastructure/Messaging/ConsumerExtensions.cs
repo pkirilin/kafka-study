@@ -12,19 +12,20 @@ public static class ConsumerExtensions
     {
         for (var i = 0; i < partitions; i++)
         {
-            services.AddSingleton<IConsumerRunner>(sp =>
+            services.AddSingleton<IConsumerRunner>(provider =>
             {
+                var configuration = provider.GetRequiredService<IConfiguration>();
+                
                 var consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
                 {
-                    // TODO: use IConfiguration
-                    BootstrapServers = "localhost:9092",
+                    BootstrapServers = configuration["Kafka:BootstrapServers"],
                     GroupId = groupId,
                     AutoOffsetReset = AutoOffsetReset.Earliest,
                     EnableAutoCommit = true
                 }).Build();
 
-                var logger = sp.GetRequiredService<ILogger<ConsumerRunner<TEvent>>>();
-                var serviceScopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                var logger = provider.GetRequiredService<ILogger<ConsumerRunner<TEvent>>>();
+                var serviceScopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
             
                 return new ConsumerRunner<TEvent>(consumer, logger, serviceScopeFactory, topic);
             });

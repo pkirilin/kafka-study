@@ -12,12 +12,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<IProducer<string, string>>(_ =>
+builder.Services.AddSingleton<IProducer<string, string>>(provider =>
 {
-    // TODO: use IConfiguration
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    
     var config = new ProducerConfig
     {
-        BootstrapServers = "localhost:9092",
+        BootstrapServers = configuration["Kafka:BootstrapServers"],
         
         // Ensures exactly-once delivery even in the presence of retries or network errors
         // EnableIdempotence = true,
@@ -45,10 +46,11 @@ builder.Services.AddTypedConsumer<KafkaStudy.Contracts.Order, OrderConsumer>(
     topic: "order",
     partitions: 2);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddDbContext<AppDbContext>((provider, options) =>
 {
-    // TODO: use IConfiguration
-    options.UseNpgsql("User ID=postgres;Password=postgres;Host=localhost;Port=5432;Database=kafka_study");
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    
+    options.UseNpgsql(configuration["Database:ConnectionString"]);
 });
 
 var app = builder.Build();
