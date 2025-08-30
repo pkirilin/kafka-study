@@ -5,7 +5,7 @@ using KafkaStudy.Outbox;
 
 namespace KafkaStudy.Orders;
 
-public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext db)
+public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext db, TimeProvider timeProvider)
 {
     public async Task Handle(CreateOrderRequest _, CancellationToken cancellationToken)
     {
@@ -28,7 +28,7 @@ public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext
             Type = typeof(Contracts.Order).ToString(),
             Data = JsonSerializer.Serialize(@event),
             Version = @event.Version,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
         db.Orders.Add(order);

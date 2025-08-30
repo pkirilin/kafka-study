@@ -9,7 +9,8 @@ public record GenerateOrderSnapshotsRequest(int Count);
 
 public class GenerateOrderSnapshotsHandler(
     IServiceScopeFactory scopeFactory,
-    ILogger<GenerateOrderSnapshotsHandler> logger)
+    ILogger<GenerateOrderSnapshotsHandler> logger,
+    TimeProvider timeProvider)
 {
     public Task Handle(GenerateOrderSnapshotsRequest request, CancellationToken cancellationToken)
     {
@@ -38,7 +39,7 @@ public class GenerateOrderSnapshotsHandler(
             Type = typeof(Contracts.Order).ToString(),
             Data = JsonSerializer.Serialize(@event),
             Version = @event.Version,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
         db.OutboxMessages.Add(outboxMessage);

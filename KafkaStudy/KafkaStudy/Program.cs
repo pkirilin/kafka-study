@@ -37,6 +37,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(provider =>
     return new ProducerBuilder<string, string>(config).Build();
 });
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddTransient<CreateOrderHandler>();
 builder.Services.AddTransient<GenerateOrderSnapshotsHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();

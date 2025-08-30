@@ -8,7 +8,8 @@ namespace KafkaStudy.Outbox;
 public class OutboxBackgroundService(
     IProducer<string, string> producer,
     ILogger<OutboxBackgroundService> logger,
-    IServiceScopeFactory serviceScopeFactory) : BackgroundService
+    IServiceScopeFactory serviceScopeFactory,
+    TimeProvider timeProvider) : BackgroundService
 {
     private const int BatchSize = 100;
     
@@ -72,7 +73,7 @@ public class OutboxBackgroundService(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         db.OutboxMessages.Update(message);
-        message.ProcessedAt = DateTime.UtcNow;
+        message.ProcessedAt = timeProvider.GetUtcNow().UtcDateTime;
         message.Error = null;
 
         await db.SaveChangesAsync(cancellationToken);
