@@ -1,4 +1,5 @@
 using Confluent.Kafka;
+using KafkaStudy.Constants;
 using KafkaStudy.Consumers;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Infrastructure.Messaging;
@@ -42,8 +43,8 @@ builder.Services.AddHostedService<ConsumerBackgroundService>();
 builder.Services.AddHostedService<OutboxBackgroundService>();
 
 builder.Services.AddTypedConsumer<KafkaStudy.Contracts.Order, OrderConsumer>(
-    groupId: "order-consumer-group",
-    topic: "order",
+    groupId: KafkaConsumerGroups.Order,
+    topic: KafkaTopics.Order,
     partitions: 2);
 
 builder.Services.AddDbContext<AppDbContext>((provider, options) =>

@@ -25,6 +25,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<OutboxMessage>()
             .Property(x => x.Error)
             .HasMaxLength(MaxLength);
+        
+        modelBuilder.Entity<OutboxMessage>()
+            .Property(x => x.Topic)
+            .HasMaxLength(MaxLength);
             
         modelBuilder.Entity<OutboxMessage>()
             .HasIndex(x => new { x.CreatedAt, x.ProcessedAt })

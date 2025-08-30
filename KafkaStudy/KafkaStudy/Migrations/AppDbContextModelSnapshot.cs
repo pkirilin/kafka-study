@@ -60,6 +60,11 @@ namespace KafkaStudy.Migrations
                     b.Property<DateTime?>("ProcessedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(2048)

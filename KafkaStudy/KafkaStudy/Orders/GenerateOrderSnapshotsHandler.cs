@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KafkaStudy.Constants;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Outbox;
 
@@ -33,6 +34,7 @@ public class GenerateOrderSnapshotsHandler(
         {
             Id = Guid.CreateVersion7(),
             EventId = @event.EventId,
+            Topic = KafkaTopics.Order,
             Type = typeof(Contracts.Order).ToString(),
             Data = JsonSerializer.Serialize(@event),
             Version = @event.Version,

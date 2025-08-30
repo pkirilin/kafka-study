@@ -1,4 +1,5 @@
 using System.Text.Json;
+using KafkaStudy.Constants;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Outbox;
 
@@ -6,7 +7,7 @@ namespace KafkaStudy.Orders;
 
 public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext db)
 {
-    public async Task Handle(CreateOrderRequest request, CancellationToken cancellationToken)
+    public async Task Handle(CreateOrderRequest _, CancellationToken cancellationToken)
     {
         var order = new Order
         {
@@ -23,6 +24,7 @@ public class CreateOrderHandler(ILogger<CreateOrderHandler> logger, AppDbContext
         {
             Id = Guid.CreateVersion7(),
             EventId = @event.EventId,
+            Topic = KafkaTopics.Order,
             Type = typeof(Contracts.Order).ToString(),
             Data = JsonSerializer.Serialize(@event),
             Version = @event.Version,

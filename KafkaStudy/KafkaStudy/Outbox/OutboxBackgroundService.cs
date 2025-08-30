@@ -60,7 +60,7 @@ public class OutboxBackgroundService(
         }
                     
         await producer.ProduceAsync(
-            topic: "order",
+            topic: message.Topic,
             message: new Message<string, string>
             {
                 Key = message.EventId.ToString("N"),
