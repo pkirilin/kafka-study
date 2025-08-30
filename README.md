@@ -1,6 +1,6 @@
 # Kafka Study
 
-This project is a .NET application to demonstrate a message-driven architecture using Kafka. It includes examples of producers and consumers, and showcases the implementation of the outbox pattern for reliable messaging.
+This project is a .NET application to demonstrate a message-driven architecture using Kafka. It includes examples of producers and consumers, and showcases the outbox pattern for reliable messaging.
 
 **⚠️ It is made only for educational purposes and it not supposed to cover all production environment cases.**
 
@@ -8,6 +8,7 @@ This project is a .NET application to demonstrate a message-driven architecture 
 
 - **Kafka Integration**: Demonstrates how to produce and consume messages using `Confluent.Kafka` library.
 - **Outbox Pattern**: Implements the transactional outbox pattern to ensure data consistency between the application's database and Kafka topics.
+- **Multiple Partitions**: parallel message processing with multiple consumers, each reading from its own partition for scalability.
 - **Docker Compose Setup**: Includes a `compose.yaml` for easy local development setup of Kafka, Zookeeper, and PostgreSQL.
 - **REST API**: Provides a simple API to trigger message production.
 
