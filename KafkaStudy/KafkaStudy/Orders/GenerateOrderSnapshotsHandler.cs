@@ -29,12 +29,14 @@ public class GenerateOrderSnapshotsHandler(
         var @event = new Contracts.Order(
             Id: Guid.CreateVersion7(),
             EventId: Guid.CreateVersion7(),
-            Version: 1);
+            Version: 1,
+            Status: OrderStatus.Created);
         
         var outboxMessage = new OutboxMessage
         {
             Id = Guid.CreateVersion7(),
             EventId = @event.EventId,
+            Key = @event.Id.ToString("N"),
             Topic = KafkaTopics.Order,
             Type = typeof(Contracts.Order).ToString(),
             Data = JsonSerializer.Serialize(@event),

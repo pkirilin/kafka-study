@@ -1,12 +1,17 @@
-GET {{KafkaStudy_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
-
+### Create order
 POST {{KafkaStudy_HostAddress}}/orders
 Content-Type: application/json
 
 {}
+
+### Update order
+PUT {{KafkaStudy_HostAddress}}/orders
+Content-Type: application/json
+
+{
+  "id": "0199ba19-e87d-7b95-b7d3-1ac6779faea8",
+  "status": 3
+}
 
 ###
 

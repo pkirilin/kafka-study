@@ -39,6 +39,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(provider =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddTransient<CreateOrderHandler>();
+builder.Services.AddTransient<UpdateOrderHandler>();
 builder.Services.AddTransient<GenerateOrderSnapshotsHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();
 builder.Services.AddHostedService<OutboxBackgroundService>();

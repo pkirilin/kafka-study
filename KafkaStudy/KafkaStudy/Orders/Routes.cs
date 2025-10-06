@@ -9,13 +9,22 @@ public static class Routes
     public static WebApplication MapOrders(this WebApplication app)
     {
         app.MapPost("/orders", CreateOrder);
+        app.MapPut("/orders", UpdateOrder);
         app.MapPost("/orders/snapshots", GenerateOrderSnapshots);
         return app;
     }
 
-    private static Task CreateOrder(
+    private static Task<Guid> CreateOrder(
         [FromBody] CreateOrderRequest request,
         [FromServices] CreateOrderHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return handler.Handle(request, cancellationToken);
+    }
+    
+    private static Task UpdateOrder(
+        [FromBody] UpdateOrderRequest request,
+        [FromServices] UpdateOrderHandler handler,
         CancellationToken cancellationToken)
     {
         return handler.Handle(request, cancellationToken);

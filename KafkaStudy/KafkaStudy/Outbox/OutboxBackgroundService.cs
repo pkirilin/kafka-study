@@ -59,12 +59,12 @@ public class OutboxBackgroundService(
             message.Error = "Failed to deserialize";
             return;
         }
-                    
+
         await producer.ProduceAsync(
             topic: message.Topic,
             message: new Message<string, string>
             {
-                Key = message.EventId.ToString("N"),
+                Key = message.Key,
                 Value = JsonSerializer.Serialize(@event)
             },
             cancellationToken);
