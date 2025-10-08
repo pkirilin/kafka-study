@@ -1,3 +1,4 @@
+using KafkaStudy.Inbox;
 using KafkaStudy.Orders;
 using KafkaStudy.Outbox;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     
     public DbSet<Order> Orders { get; init; }
     public DbSet<OutboxMessage> OutboxMessages { get; init; }
+    public DbSet<InboxMessage> InboxMessages { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,5 +39,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<OutboxMessage>()
             .HasIndex(x => new { x.CreatedAt, x.ProcessedAt })
             .HasFilter($"\"{nameof(OutboxMessage.ProcessedAt)}\" IS NULL");
+        
+        modelBuilder.Entity<InboxMessage>()
+            .Property(x => x.Key)
+            .HasMaxLength(MaxLength);
+        
+        modelBuilder.Entity<InboxMessage>()
+            .Property(x => x.Type)
+            .HasMaxLength(MaxLength);
+        
+        modelBuilder.Entity<InboxMessage>()
+            .Property(x => x.Data)
+            .HasMaxLength(Utf16OneMbLength);
     }
 }

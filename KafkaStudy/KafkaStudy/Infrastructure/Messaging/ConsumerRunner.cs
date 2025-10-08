@@ -1,5 +1,6 @@
-using System.Text.Json;
 using Confluent.Kafka;
+using KafkaStudy.Inbox;
+using Microsoft.EntityFrameworkCore;
 
 namespace KafkaStudy.Infrastructure.Messaging;
 
@@ -28,27 +29,31 @@ public class ConsumerRunner<TEvent>(
                 {
                     continue;
                 }
-
-                var @event = JsonSerializer.Deserialize<TEvent>(result.Message.Value);
-
-                if (@event is null)
+                
+                using var scope = serviceScopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var messageExists = await db.InboxMessages.AnyAsync(m => m.Key == result.Message.Key, stoppingToken);
+                
+                if (messageExists)
                 {
-                    logger.LogError("Failed to deserialize message: {Message}", result.Message.Value);
                     continue;
                 }
-
-                using var scope = serviceScopeFactory.CreateScope();
                 
-                var typedConsumer = scope.ServiceProvider.GetRequiredService<ITypedConsumer<TEvent>>();
-
-                var message = new TypedMessage<TEvent>(
-                    Key: result.Message.Key,
-                    Value: @event,
-                    RawValue: result.Message.Value,
-                    Offset: result.Offset
-                );
-
-                await typedConsumer.Consume(message, stoppingToken);
+                var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+                
+                var inboxMessage = new InboxMessage
+                {
+                    Id = Guid.CreateVersion7(),
+                    Key = result.Message.Key,
+                    Data = result.Message.Value,
+                    Type = typeof(TEvent).ToString(),
+                    Offset = result.Offset,
+                    ReceivedAt = timeProvider.GetUtcNow().UtcDateTime,
+                    Processed = false
+                };
+                
+                db.InboxMessages.Add(inboxMessage);
+                await db.SaveChangesAsync(stoppingToken);
             }
             catch (OperationCanceledException)
             {

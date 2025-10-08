@@ -1,6 +1,7 @@
 using Confluent.Kafka;
 using KafkaStudy.Constants;
 using KafkaStudy.Consumers;
+using KafkaStudy.Inbox;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Infrastructure.Messaging;
 using KafkaStudy.Orders;
@@ -43,6 +44,7 @@ builder.Services.AddTransient<UpdateOrderHandler>();
 builder.Services.AddTransient<GenerateOrderSnapshotsHandler>();
 builder.Services.AddHostedService<ConsumerBackgroundService>();
 builder.Services.AddHostedService<OutboxBackgroundService>();
+builder.Services.AddHostedService<InboxBackgroundService>();
 
 builder.Services.AddTypedConsumer<KafkaStudy.Contracts.Order, OrderConsumer>(
     groupId: KafkaConsumerGroups.Order,
