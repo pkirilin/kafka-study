@@ -1,5 +1,4 @@
 using System.Text.Json;
-using KafkaStudy.Contracts;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -14,10 +13,13 @@ public class InboxBackgroundService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        logger.LogInformation("Inbox background service started");
+        
         while (!stoppingToken.IsCancellationRequested)
         {
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var consumerRegistry = scope.ServiceProvider.GetRequiredService<ConsumerRegistry>();
 
             var messages = await db.InboxMessages
                 .Where(m => !m.Processed)
@@ -25,50 +27,63 @@ public class InboxBackgroundService(
                 .Take(BatchSize)
                 .ToListAsync(stoppingToken);
 
-            foreach (var msg in messages)
+            if (messages.Count == 0)
+            {
+                await Task.Delay(1000, stoppingToken);
+                continue;
+            }
+            
+            logger.LogInformation("Found {Count} unprocessed inbox messages", messages.Count);
+            
+            foreach (var message in messages)
             {
                 try
                 {
-                    var eventType = Type.GetType(msg.Type);
+                    var eventType = Type.GetType(message.Type);
 
                     if (eventType is null)
                     {
-                        logger.LogWarning("Failed to get type {Type} for inbox message {MessageId}, skipping", msg.Type, msg.Id);
+                        logger.LogWarning("Failed to get type {Type} for inbox message {MessageId}, skipping", message.Type, message.Id);
                         continue;
                     }
 
-                    var @event = JsonSerializer.Deserialize(msg.Data, eventType);
+                    var @event = JsonSerializer.Deserialize(message.Data, eventType);
 
                     if (@event is null)
                     {
-                        logger.LogWarning("Failed to deserialize inbox message {MessageId}, skipping", msg.Id);
+                        logger.LogWarning("Failed to deserialize inbox message {MessageId}, skipping", message.Id);
                         continue;
                     }
 
-                    // TODO: avoid harcoding event types
-                    if (@event is Order orderEvent)
-                    {
-                        var consumer = scope.ServiceProvider.GetRequiredService<ITypedConsumer<Order>>();
-                        
-                        await consumer.Consume(new TypedMessage<Order>(
-                            Key: msg.Key,
-                            Value: orderEvent,
-                            RawValue: msg.Data,
-                            Offset: msg.Offset
-                        ), stoppingToken);
-                    }
-                    
-                    // TODO: handle and log unknown event types
+                    var consumer = consumerRegistry.GetConsumer(eventType);
 
-                    msg.Processed = true;
+                    if (consumer is null)
+                    {
+                        logger.LogWarning("No consumer found for event type {EventType}, skipping message {MessageId}", eventType.Name, message.Id);
+                        continue;
+                    }
+
+                    var messageType = typeof(TypedMessage<>).MakeGenericType(eventType);
+                    var typedMessage = Activator.CreateInstance(messageType, message.Key, @event, message.Data, message.Offset);
+
+                    if (typedMessage is null)
+                    {
+                        logger.LogError("Failed to create TypedMessage for event type {EventType}, skipping message {MessageId}", eventType.Name, message.Id);
+                        continue;
+                    }
+
+                    await consumer.Consume(typedMessage, stoppingToken);
+                    logger.LogInformation("Consumed inbox message {MessageId}", message.Id);
+                    message.Processed = true;
                 }
-                catch (Exception)
+                catch (Exception e)
                 {
-                    // Log and skip to remain unprocessed
+                    logger.LogError(e, "Error processing inbox message {MessageId}", message.Id);
                 }
             }
 
             await db.SaveChangesAsync(stoppingToken);
+            logger.LogInformation("Processed {Count} inbox messages", messages.Count);
             await Task.Delay(1000, stoppingToken);
         }
     }

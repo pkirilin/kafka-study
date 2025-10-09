@@ -17,6 +17,8 @@ public class ConsumerRunner<TEvent>(
 
     private async Task ConsumeLoop(CancellationToken stoppingToken)
     {
+        logger.LogInformation("Starting consumer runner for event {EventType}", typeof(TEvent).FullName);
+        
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -36,6 +38,7 @@ public class ConsumerRunner<TEvent>(
                 
                 if (messageExists)
                 {
+                    logger.LogInformation("Message {MessageKey} already processed, skipping", result.Message.Key);
                     continue;
                 }
                 
@@ -54,6 +57,7 @@ public class ConsumerRunner<TEvent>(
                 
                 db.InboxMessages.Add(inboxMessage);
                 await db.SaveChangesAsync(stoppingToken);
+                logger.LogInformation("Saved message {MessageKey} to inbox", result.Message.Key);
             }
             catch (OperationCanceledException)
             {

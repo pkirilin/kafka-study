@@ -1,4 +1,5 @@
 using Confluent.Kafka;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace KafkaStudy.Infrastructure.Messaging;
 
@@ -8,7 +9,7 @@ public static class ConsumerExtensions
         this IServiceCollection services,
         string groupId,
         string topic,
-        int partitions) where TConsumer : class, ITypedConsumer<TEvent>
+        int partitions) where TConsumer : ConsumerBase<TEvent>
     {
         for (var i = 0; i < partitions; i++)
         {
@@ -31,6 +32,8 @@ public static class ConsumerExtensions
             });
         }
         
-        services.AddScoped<ITypedConsumer<TEvent>, TConsumer>();
+        services.AddScoped<ConsumerBase<TEvent>, TConsumer>();
+        services.AddScoped<IMessageConsumer, TConsumer>();
+        services.TryAddScoped<ConsumerRegistry>();
     }
 }
