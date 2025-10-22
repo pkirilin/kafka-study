@@ -2,7 +2,6 @@ using JetBrains.Annotations;
 using KafkaStudy.Infrastructure;
 using KafkaStudy.Infrastructure.Messaging;
 using KafkaStudy.Orders;
-using Microsoft.EntityFrameworkCore;
 
 namespace KafkaStudy.Consumers;
 
@@ -11,27 +10,33 @@ public class OrderConsumer(AppDbContext db, ILogger<OrderConsumer> logger) : Con
 {
     protected override async Task<bool> Consume(TypedMessage<Contracts.Order> message, CancellationToken cancellationToken)
     {
-        var currentVersion = await db.Orders
-            .AsNoTracking()
-            .Where(o => o.Id == message.Value.Id)
-            .Select(o => o.Version)
-            .SingleOrDefaultAsync(cancellationToken);
+        var order = await db.Orders.FindAsync([message.Value.Id], cancellationToken);
                 
-        if (message.Value.Version <= currentVersion)
+        if (order is null)
+        {
+            db.Orders.Add(new Order
+            {
+                Id = message.Value.Id,
+                Version = message.Value.Version,
+                Status = message.Value.Status
+            });
+        
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Consumed and created order {OrderId}", message.Value.Id);
+            return true;
+        }
+
+        if (message.Value.Version <= order.Version)
         {
             logger.LogInformation("Skipping message: {Message}", message.RawValue);
             return false;
         }
         
-        db.Orders.Add(new Order
-        {
-            Id = message.Value.Id,
-            Version = message.Value.Version,
-            Status = message.Value.Status
-        });
-        
+        order.Status = message.Value.Status;
+        order.Version = message.Value.Version;
         await db.SaveChangesAsync(cancellationToken);
-                
+        logger.LogInformation("Consumed and updated order {OrderId}", message.Value.Id);
+        
         logger.LogInformation(
             "Consumed message: Key = {Key}, Value = {Value}, Offset = {Offset}",
             message.Key,
