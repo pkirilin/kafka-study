@@ -1,6 +1,5 @@
 using Confluent.Kafka;
 using KafkaStudy.Inbox;
-using Microsoft.EntityFrameworkCore;
 
 namespace KafkaStudy.Infrastructure.Messaging;
 
@@ -33,15 +32,7 @@ public class ConsumerRunner<TEvent>(
                 }
                 
                 using var scope = serviceScopeFactory.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                var messageExists = await db.InboxMessages.AnyAsync(m => m.Key == result.Message.Key, stoppingToken);
-                
-                if (messageExists)
-                {
-                    logger.LogInformation("Message {MessageKey} already processed, skipping", result.Message.Key);
-                    continue;
-                }
-                
+
                 var timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
                 
                 var inboxMessage = new InboxMessage
@@ -55,6 +46,7 @@ public class ConsumerRunner<TEvent>(
                     Processed = false
                 };
                 
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 db.InboxMessages.Add(inboxMessage);
                 await db.SaveChangesAsync(stoppingToken);
                 logger.LogInformation("Saved message {MessageKey} to inbox", result.Message.Key);
